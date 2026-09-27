@@ -100,7 +100,9 @@
 .rg-link-path {
   fill: none;
   pointer-events: none;
-  transition: stroke 250ms ease, stroke-width 250ms ease;
+  transition:
+    stroke 250ms ease,
+    stroke-width 250ms ease;
 }
 .rg-flow {
   animation-name: rg-dash;
@@ -169,7 +171,11 @@
   border-radius: 5px;
   background: #8d969f;
   color: #fff;
-  font: 600 11px/1 ui-monospace, "SF Mono", Menlo, monospace;
+  font:
+    600 11px/1 ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
   pointer-events: none;
 }
 
@@ -210,7 +216,13 @@
   --panel: #ffffff;
   --chip: #f2f5f8;
   --blue: #2f6fdb;
-  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family:
+    "Inter",
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
   color: var(--ink);
 }
 
@@ -442,7 +454,11 @@ pre.code {
   background: #0f1720;
   color: #d6e2f0;
   border-radius: 8px;
-  font: 11px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+  font:
+    11px/1.5 ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
   overflow-x: auto;
   white-space: pre;
 }

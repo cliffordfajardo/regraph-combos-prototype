@@ -205,7 +205,10 @@ const arrangers: Record<ComboArrange, (items: Sized[], gap: number) => Map<Id, P
 
 function recentre(local: Map<Id, Point>, sized: Sized[]) {
   if (local.size < 2) return;
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  let minX = Infinity,
+    minY = Infinity,
+    maxX = -Infinity,
+    maxY = -Infinity;
   for (const it of sized) {
     const p = local.get(it.id)!;
     minX = Math.min(minX, p.x - it.r);
@@ -257,11 +260,7 @@ function topLevelOf(store: Store, id: Id): Id {
   }
 }
 
-function forceArrange(
-  roots: Sized[],
-  input: LayoutInput,
-  cfg: LayoutConfig,
-): Map<Id, Point> {
+function forceArrange(roots: Sized[], input: LayoutInput, cfg: LayoutConfig): Map<Id, Point> {
   const { store, model, prev, anchors, pins } = input;
   const nodes: SimNode[] = roots.map((it) => {
     const n: SimNode = { id: it.id, r: it.r };
@@ -292,7 +291,12 @@ function forceArrange(
 
   const sim = forceSimulation<SimNode>(nodes)
     .randomSource(mulberry32(7))
-    .force("charge", forceManyBody<SimNode>().strength((n) => -260 - n.r * 3).distanceMax(1400))
+    .force(
+      "charge",
+      forceManyBody<SimNode>()
+        .strength((n) => -260 - n.r * 3)
+        .distanceMax(1400),
+    )
     .force(
       "link",
       forceLink<SimNode, SimulationLinkDatum<SimNode>>([...pairs.values()])
@@ -302,13 +306,15 @@ function forceArrange(
     )
     .force(
       "collide",
-      forceCollide<SimNode>((n) => n.r + cfg.labelHeight * 0.5 + cfg.margin).strength(1).iterations(3),
+      forceCollide<SimNode>((n) => n.r + cfg.labelHeight * 0.5 + cfg.margin)
+        .strength(1)
+        .iterations(3),
     )
     .force("center", forceCenter(0, 0).strength(0.4))
     .stop();
 
   // Seeded runs start cool so already-placed items only move as much as they must.
-  sim.alpha(seeded ? input.energy ?? 0.3 : 1);
+  sim.alpha(seeded ? (input.energy ?? 0.3) : 1);
   for (let i = 0; i < 300 && sim.alpha() >= sim.alphaMin(); i++) sim.tick();
 
   const out = new Map<Id, Point>();

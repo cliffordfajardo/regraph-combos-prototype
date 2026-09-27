@@ -1,13 +1,4 @@
-import {
-  Cpu,
-  Laptop,
-  Monitor,
-  Network,
-  Printer,
-  Router,
-  Server,
-  Smartphone,
-} from "lucide-react";
+import { Cpu, Laptop, Monitor, Network, Printer, Router, Server, Smartphone } from "lucide-react";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Chart,
@@ -25,7 +16,16 @@ import {
   type LinkStyle,
   type TopArrange,
 } from "../lib";
-import { CENTRAL, cities, devices, links, type City, type Device, type DeviceType, type Subnet } from "./data";
+import {
+  CENTRAL,
+  cities,
+  devices,
+  links,
+  type City,
+  type Device,
+  type DeviceType,
+  type Subnet,
+} from "./data";
 
 const ICONS: Record<DeviceType, ReactNode> = {
   laptop: <Laptop />,
@@ -90,7 +90,15 @@ const DURATION = typeof location !== "undefined" && location.search.includes("sl
 
 const SWATCHES = ["#9db8dc", "#8793a1", "#3aa57a", "#8a63d2", "#e0843a"];
 
-function Seg<T extends string>({ value, options, onChange }: { value: T; options: T[]; onChange: (v: T) => void }) {
+function Seg<T extends string>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T;
+  options: T[];
+  onChange: (v: T) => void;
+}) {
   return (
     <div className="seg" role="group">
       {options.map((o) => (
@@ -149,7 +157,12 @@ function Inspector({ model, id }: { model: ChartModel | null; id: Id | undefined
     rows.push(["type", "link"], ["from", link.from], ["to", link.to]);
     if (link.props.label) rows.push(["label", link.props.label]);
   } else if (summary && summary.kind === "summary") {
-    rows.push(["type", "summary link"], ["from", summary.from], ["to", summary.to], ["carries", `${summary.count} links`]);
+    rows.push(
+      ["type", "summary link"],
+      ["from", summary.from],
+      ["to", summary.to],
+      ["carries", `${summary.count} links`],
+    );
   } else {
     return <div className="empty">{id} is not visible.</div>;
   }
@@ -204,7 +217,7 @@ function NetworkDemo() {
     return { nodes: ends.end ? [ends.start, ends.end] : [ends.start] };
   }, [pathMode, ends, path]);
 
-  const labelOf = (id: Id | undefined) => (id ? model?.store.items.get(id)?.props.label ?? id : "—");
+  const labelOf = (id: Id | undefined) => (id ? (model?.store.items.get(id)?.props.label ?? id) : "—");
 
   return (
     <>
@@ -226,7 +239,13 @@ function NetworkDemo() {
           onBackgroundClick={() => pathMode && setEnds({})}
           aria-label="Network topology"
         >
-          <Node id={CENTRAL.id} label={CENTRAL.name} sublabel={CENTRAL.ip} icon={<Network />} data={{ type: "hub" }} />
+          <Node
+            id={CENTRAL.id}
+            label={CENTRAL.name}
+            sublabel={CENTRAL.ip}
+            icon={<Network />}
+            data={{ type: "hub" }}
+          />
           {cities.map((c) => (
             <CityCombo key={c.id} city={c} arrange={arrange} />
           ))}
@@ -235,7 +254,8 @@ function NetworkDemo() {
           ))}
         </Chart>
         <div className="hint">
-          Double-click a combo to open or close it · drag to move · scroll to zoom · shift-click to multi-select
+          Double-click a combo to open or close it · drag to move · scroll to zoom · shift-click to
+          multi-select
         </div>
       </div>
 
@@ -285,11 +305,25 @@ function NetworkDemo() {
           </div>
           <div className="row">
             <span>Width {width.toFixed(1)}</span>
-            <input type="range" min={0.5} max={4} step={0.1} value={width} onChange={(e) => setWidth(+e.target.value)} />
+            <input
+              type="range"
+              min={0.5}
+              max={4}
+              step={0.1}
+              value={width}
+              onChange={(e) => setWidth(+e.target.value)}
+            />
           </div>
           <div className="row">
             <span>Curve {curve.toFixed(2)}</span>
-            <input type="range" min={0} max={1} step={0.05} value={curve} onChange={(e) => setCurve(+e.target.value)} />
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={curve}
+              onChange={(e) => setCurve(+e.target.value)}
+            />
           </div>
           <div className="row">
             <span>Arrows</span>
@@ -420,8 +454,8 @@ function CombineDemo() {
       <aside className="panel">
         <h1>CombineBy</h1>
         <div className="sub">
-          The same {devices.length} devices, grouped from their <code>city</code> and <code>subnet</code> properties
-          instead of hand-written JSX nesting.
+          The same {devices.length} devices, grouped from their <code>city</code> and <code>subnet</code>{" "}
+          properties instead of hand-written JSX nesting.
         </div>
         <div className="section">
           <h2>Grouping level</h2>

@@ -1,9 +1,7 @@
 import { ChartStore, type Id } from "../src/lib/model";
 
 type Spec =
-  | { node: Id; parent?: Id }
-  | { combo: Id; parent?: Id; open?: boolean }
-  | { link: Id; from: Id; to: Id };
+  { node: Id; parent?: Id } | { combo: Id; parent?: Id; open?: boolean } | { link: Id; from: Id; to: Id };
 
 export function makeStore(specs: Spec[]): ChartStore {
   const store = new ChartStore();

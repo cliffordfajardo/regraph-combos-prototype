@@ -93,7 +93,13 @@ export interface CombineByProps<N extends Groupable> {
   level?: number;
   renderNode: (node: N) => ReactNode;
   /** `children` must be passed through as the combo's children. */
-  renderCombo: (key: string, value: string, children: ReactNode, depth: number, property: string) => ReactNode;
+  renderCombo: (
+    key: string,
+    value: string,
+    children: ReactNode,
+    depth: number,
+    property: string,
+  ) => ReactNode;
 }
 
 /**

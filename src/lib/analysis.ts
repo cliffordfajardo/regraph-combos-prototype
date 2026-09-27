@@ -114,8 +114,7 @@ export interface Groupable {
 
 export function readProperty(node: Groupable, property: string): string | undefined {
   const data = node.data;
-  const fromData =
-    data && typeof data === "object" ? (data as Record<string, unknown>)[property] : undefined;
+  const fromData = data && typeof data === "object" ? (data as Record<string, unknown>)[property] : undefined;
   const v = fromData ?? node[property];
   return v === undefined || v === null ? undefined : String(v);
 }

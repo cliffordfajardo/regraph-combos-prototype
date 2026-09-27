@@ -121,7 +121,10 @@ function resolveStyle(...layers: (LinkStyle | undefined)[]): ResolvedLinkStyle {
     ...BASE_LINK_STYLE,
     ...merged,
     flow: flow
-      ? { speed: typeof flow === "object" ? flow.speed ?? 36 : 36, glyph: (typeof flow === "object" && flow.glyph) || "dot" }
+      ? {
+          speed: typeof flow === "object" ? (flow.speed ?? 36) : 36,
+          glyph: (typeof flow === "object" && flow.glyph) || "dot",
+        }
       : false,
   } as ResolvedLinkStyle;
 }
@@ -310,7 +313,14 @@ export function Chart(props: ChartProps) {
       if (!box) continue;
       if (!displayedRef.current.has(id)) entered = true;
       const it = store.items.get(id);
-      const to: Geo = { x: box.x, y: box.y, r: box.r, s: box.s, o: 1, m: it?.kind === "combo" && it.open ? 1 : 0 };
+      const to: Geo = {
+        x: box.x,
+        y: box.y,
+        r: box.r,
+        s: box.s,
+        o: 1,
+        m: it?.kind === "combo" && it.open ? 1 : 0,
+      };
       const cur = animator.current.get(id);
       items.set(id, { to, from: cur && cur.o > 0 ? undefined : enterFrom(id, to) });
       if (cur && cur.o <= 0) animator.current.delete(id);
@@ -350,7 +360,7 @@ export function Chart(props: ChartProps) {
       }
       camera = cameraFor(target, Math.min(size.w, size.h) * 0.08, 6);
     } else if (zoomOnOpen && closed.length) {
-      const parent = closed.length === 1 ? store.items.get(closed[0]!)?.parentId ?? null : null;
+      const parent = closed.length === 1 ? (store.items.get(closed[0]!)?.parentId ?? null) : null;
       const target = parent && boxes.has(parent) ? [boxes.get(parent)!] : [...boxes.values()];
       camera = cameraFor(target, Math.min(size.w, size.h) * 0.12, parent ? 6 : 1.25);
     } else if (entered || nextExit.size) {
@@ -397,36 +407,33 @@ export function Chart(props: ChartProps) {
     for (const it of store.items.values()) if (it.kind === "combo" && it.open !== open) it.requestOpen(open);
   };
 
-  useImperativeHandle(
-    props.ref,
-    (): ChartHandle => ({
-      fit(ids, opts = {}) {
-        const list = ids ?? model.visibility.visible;
-        const boxes: Box[] = [];
-        for (const id of list) {
-          const rep = model.visibility.rep.get(id) ?? id;
-          const g = animator.targetOf(rep);
-          if (g) boxes.push(g);
-        }
-        const cam = cameraFor(boxes, opts.padding ?? 48, opts.maxZoom ?? (ids ? 4 : 1.25));
-        if (!cam) return;
-        if (opts.animate === false) animator.setCamera(cam);
-        else animator.animateCamera(cam, duration, easing);
-      },
-      zoomTo(level) {
-        const s = sizeRef.current;
-        if (!s) return;
-        const c = animator.targetCamera();
-        const k = Math.max(0.05, Math.min(8, level));
-        const wx = (s.w / 2 - c.x) / c.k;
-        const wy = (s.h / 2 - c.y) / c.k;
-        animator.animateCamera({ k, x: s.w / 2 - wx * k, y: s.h / 2 - wy * k }, duration, easing);
-      },
-      openAll: () => openCloseAll(true),
-      closeAll: () => openCloseAll(false),
-      getModel: () => model,
-    }),
-  );
+  useImperativeHandle(props.ref, (): ChartHandle => ({
+    fit(ids, opts = {}) {
+      const list = ids ?? model.visibility.visible;
+      const boxes: Box[] = [];
+      for (const id of list) {
+        const rep = model.visibility.rep.get(id) ?? id;
+        const g = animator.targetOf(rep);
+        if (g) boxes.push(g);
+      }
+      const cam = cameraFor(boxes, opts.padding ?? 48, opts.maxZoom ?? (ids ? 4 : 1.25));
+      if (!cam) return;
+      if (opts.animate === false) animator.setCamera(cam);
+      else animator.animateCamera(cam, duration, easing);
+    },
+    zoomTo(level) {
+      const s = sizeRef.current;
+      if (!s) return;
+      const c = animator.targetCamera();
+      const k = Math.max(0.05, Math.min(8, level));
+      const wx = (s.w / 2 - c.x) / c.k;
+      const wy = (s.h / 2 - c.y) / c.k;
+      animator.animateCamera({ k, x: s.w / 2 - wx * k, y: s.h / 2 - wy * k }, duration, easing);
+    },
+    openAll: () => openCloseAll(true),
+    closeAll: () => openCloseAll(false),
+    getModel: () => model,
+  }));
 
   // --- interaction ------------------------------------------------------------
 
@@ -527,7 +534,7 @@ export function Chart(props: ChartProps) {
       return;
     }
     if (d.id && d.mode !== "pan") {
-      const kind = d.mode === "link" ? "link" : store.items.get(d.id)?.kind ?? "node";
+      const kind = d.mode === "link" ? "link" : (store.items.get(d.id)?.kind ?? "node");
       const next = e.shiftKey
         ? selection.includes(d.id)
           ? selection.filter((s) => s !== d.id)
@@ -589,7 +596,12 @@ export function Chart(props: ChartProps) {
         if (owner) hlLinks.add(owner);
       }
       const keep = withAncestors(hlItems);
-      return { dimItems: (id: Id) => !keep.has(id), dimLinks: (id: Id) => !hlLinks.has(id), hlItems, hlLinks };
+      return {
+        dimItems: (id: Id) => !keep.has(id),
+        dimLinks: (id: Id) => !hlLinks.has(id),
+        hlItems,
+        hlLinks,
+      };
     }
 
     if (focus === "neighbours" && selection.length) {
@@ -625,14 +637,14 @@ export function Chart(props: ChartProps) {
     return { dimItems: () => false, dimLinks: () => false, hlItems: new Set<Id>(), hlLinks: new Set<Id>() };
   }, [model, highlightKey, focus, selection, store, linkIndex]);
 
-
   // --- render -------------------------------------------------------------------
 
   const { boxes } = layoutResult;
   const displayed: { id: Id; snap: Snapshot; exiting: boolean }[] = [];
   for (const id of model.visibility.visible) {
     const it = store.items.get(id);
-    if (it) displayed.push({ id, snap: { item: it, depth: model.visibility.depth.get(id) ?? 0 }, exiting: false });
+    if (it)
+      displayed.push({ id, snap: { item: it, depth: model.visibility.depth.get(id) ?? 0 }, exiting: false });
   }
   for (const [id, snap] of exiting) {
     if (!model.visibility.visibleSet.has(id)) displayed.push({ id, snap, exiting: true });
@@ -679,7 +691,8 @@ export function Chart(props: ChartProps) {
     bodyLayer.push(<ItemBody key={d.id} {...common} />);
     labelLayer.push(<ItemLabel key={d.id} {...common} />);
     const count = it.kind === "combo" && !it.open ? leafDescendants(store, d.id).length : null;
-    if (count !== null || it.props.glyphs?.length) glyphLayer.push(<ItemGlyphs key={d.id} {...common} count={count} />);
+    if (count !== null || it.props.glyphs?.length)
+      glyphLayer.push(<ItemGlyphs key={d.id} {...common} count={count} />);
   }
 
   const overlayLayer: ReactNode[] = [];
@@ -690,7 +703,10 @@ export function Chart(props: ChartProps) {
   }
   for (const id of shownSelection) {
     const it = store.items.get(id);
-    if (it) overlayLayer.push(<Halo key={`sel:${id}`} id={id} animator={animator} variant="select" kind={it.kind} />);
+    if (it)
+      overlayLayer.push(
+        <Halo key={`sel:${id}`} id={id} animator={animator} variant="select" kind={it.kind} />,
+      );
   }
   for (const id of emphasis.hlItems) {
     const it = store.items.get(id);
@@ -727,7 +743,11 @@ export function Chart(props: ChartProps) {
       };
       resolved = resolveStyle(linkDefaults, defaultSummaryStyle(info, linkDefaults), summaryLink?.(info));
     } else {
-      resolved = resolveStyle(linkDefaults, l.link.props.style, l.link.props.label ? { label: l.link.props.label } : undefined);
+      resolved = resolveStyle(
+        linkDefaults,
+        l.link.props.style,
+        l.link.props.label ? { label: l.link.props.label } : undefined,
+      );
     }
     const s = Math.max(scaleOf(l.from), scaleOf(l.to));
     return (
@@ -783,4 +803,3 @@ export function Chart(props: ChartProps) {
     </div>
   );
 }
-

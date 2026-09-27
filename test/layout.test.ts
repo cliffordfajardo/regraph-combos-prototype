@@ -86,7 +86,10 @@ describe("arrangements", () => {
   });
 
   test("lens puts the most connected item at the centre", () => {
-    const p = arrangeLens(items(7, (i) => (i === 4 ? 9 : 1)), 10).get("i4")!;
+    const p = arrangeLens(
+      items(7, (i) => (i === 4 ? 9 : 1)),
+      10,
+    ).get("i4")!;
     expect(Math.hypot(p.x, p.y)).toBeCloseTo(0);
   });
 

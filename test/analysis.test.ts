@@ -81,7 +81,13 @@ describe("groupByProperties", () => {
   });
 
   test("reads top-level fields when data lacks the property", () => {
-    const tree = groupByProperties([{ id: "a", city: "X" }, { id: "b", city: "X" }], ["city"]);
+    const tree = groupByProperties(
+      [
+        { id: "a", city: "X" },
+        { id: "b", city: "X" },
+      ],
+      ["city"],
+    );
     expect(tree).toHaveLength(1);
   });
 });

@@ -203,9 +203,9 @@ export class ChartStore implements Store {
     const structural =
       !prev || prev.kind !== item.kind || structuralKeyOfItem(prev) !== structuralKeyOfItem(item);
     if (!structural && similar(prev.props, item.props)) {
-      // Keep the old props object so memoized views see no change.
-      item.props = prev.props;
-      this.items.set(item.id, item);
+      // Keep the old item so memoized views see no change. Only the open callback can
+      // differ here, and <Combo> keeps that stable.
+      if (prev.kind === "combo" && item.kind === "combo") prev.requestOpen = item.requestOpen;
       return;
     }
     this.items.set(item.id, item);
@@ -296,8 +296,7 @@ export function resolveVisible(store: Store): Visibility {
     depth.set(id, d);
     rep.set(id, closedAncestor ?? id);
     if (closedAncestor === null) visible.push(id);
-    const hiddenBelow =
-      closedAncestor ?? (item.kind === "combo" && !item.open ? id : null);
+    const hiddenBelow = closedAncestor ?? (item.kind === "combo" && !item.open ? id : null);
     for (const child of store.childrenOf.get(id) ?? []) walk(child, d + 1, hiddenBelow);
   };
   for (const root of rootsOf(store)) walk(root, 0, null);
