@@ -307,11 +307,9 @@ export function Chart(props: ChartProps) {
       }
       return { ...to, r: to.r * 0.4, s: to.s * 0.4, o: 0 };
     };
-    let entered = false;
     for (const id of vis.visible) {
       const box = boxes.get(id);
       if (!box) continue;
-      if (!displayedRef.current.has(id)) entered = true;
       const it = store.items.get(id);
       const to: Geo = {
         x: box.x,
@@ -366,9 +364,18 @@ export function Chart(props: ChartProps) {
       const parent = closed.length === 1 ? (store.items.get(closed[0]!)?.parentId ?? null) : null;
       const target = parent && boxes.has(parent) ? [boxes.get(parent)!] : [...boxes.values()];
       camera = cameraFor(target, Math.min(size.w, size.h) * 0.12, parent ? 6 : 1.25);
-    } else if (entered || nextExit.size) {
-      // Items came or went for reasons other than a toggle (e.g. regrouping): reframe.
-      camera = cameraFor(boxes.values(), 48, animator.targetCamera().k);
+    } else {
+      // Relayouts that are not open/close toggles (regrouping, re-arranging, new items)
+      // only move the camera when the new layout no longer fits the current view.
+      const cam = animator.targetCamera();
+      const b = boundsOf(boxes.values(), layoutConfig.labelHeight);
+      const overflows =
+        b &&
+        (b.minX * cam.k + cam.x < 0 ||
+          b.minY * cam.k + cam.y < 0 ||
+          b.maxX * cam.k + cam.x > size.w ||
+          b.maxY * cam.k + cam.y > size.h);
+      if (overflows) camera = cameraFor(boxes.values(), 48, cam.k);
     }
 
     const exitIds = [...nextExit.keys()];
