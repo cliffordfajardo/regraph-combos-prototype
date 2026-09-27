@@ -382,8 +382,10 @@ export class Animator {
         el.setAttribute("transform", `translate(${f(g.x)},${f(g.y)})`);
         el.setAttribute("opacity", f(g.o));
         const c = el.querySelector("circle");
-        // Open combos are large; a thick ring would dominate them.
-        const w = (role === "halo" ? 0.3 : 0.2) * g.r * (1 - 0.8 * g.m) + 0.6 * g.s;
+        // Width follows node scale, not radius: open combos are huge and would get
+        // a slab-like ring. Blend to a thin line as the combo opens.
+        const closedW = (role === "halo" ? 0.3 : 0.2) * Math.min(g.r, 30 * g.s) + 0.6 * g.s;
+        const w = closedW * (1 - g.m) + 1.8 * g.s * g.m;
         c?.setAttribute("r", f(g.r + w * 0.5 + 1.2 * g.s));
         c?.setAttribute("stroke-width", f(w));
         break;
