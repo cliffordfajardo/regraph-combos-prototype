@@ -1,1 +1,453 @@
-body { margin: 0; font-family: system-ui, sans-serif; }
+/* ---------- chart library ---------- */
+
+.rg-chart {
+  --rg-bg: #fbfcfd;
+  --rg-combo-fill: rgba(190, 212, 242, 0.34);
+  --rg-accent: #f08c00;
+  --rg-select: #e5484d;
+  --rg-label: #1c252e;
+  --rg-sublabel: #2c3742;
+  --rg-font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  position: relative;
+  overflow: hidden;
+  background: var(--rg-bg);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.rg-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+.rg-svg.rg-dragging {
+  cursor: grabbing;
+}
+
+.rg-item {
+  transition: opacity 320ms ease;
+}
+.rg-dim {
+  opacity: 0.17;
+}
+.rg-exiting {
+  pointer-events: none;
+}
+
+.rg-combo-bg {
+  cursor: pointer;
+}
+.rg-combo-bg:not(.rg-open),
+.rg-combo-body.rg-open {
+  pointer-events: none;
+}
+.rg-body {
+  cursor: pointer;
+}
+.rg-combo-ring {
+  fill: none;
+  stroke-width: 1.4;
+  stroke-opacity: 0.4;
+}
+.rg-icon {
+  pointer-events: none;
+}
+
+.rg-layer-labels,
+.rg-layer-glyphs,
+.rg-layer-overlays {
+  pointer-events: none;
+}
+
+.rg-label text {
+  text-anchor: middle;
+  font-family: var(--rg-font);
+  font-size: 12px;
+  font-weight: 500;
+  fill: var(--rg-label);
+  paint-order: stroke;
+  stroke: rgba(251, 252, 253, 0.85);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.rg-label .rg-l2 {
+  font-weight: 400;
+  fill: var(--rg-sublabel);
+  font-variant-numeric: tabular-nums;
+}
+
+.rg-glyph-text {
+  text-anchor: middle;
+  font-family: var(--rg-font);
+  font-size: 10px;
+  font-weight: 700;
+}
+.rg-glyph-light {
+  stroke: #c3cfdc;
+  stroke-width: 1;
+}
+
+.rg-link-hit {
+  fill: none;
+  stroke: transparent;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.rg-link-path {
+  fill: none;
+  pointer-events: none;
+  transition: stroke 250ms ease, stroke-width 250ms ease;
+}
+.rg-flow {
+  animation-name: rg-dash;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes rg-dash {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: calc(-1 * var(--rg-dash));
+  }
+}
+.rg-dots {
+  pointer-events: none;
+}
+.rg-dot {
+  fill: #fff;
+}
+.rg-arrows {
+  pointer-events: none;
+}
+.rg-link-label rect {
+  fill: #fff;
+  stroke-width: 1;
+}
+.rg-link-label text {
+  text-anchor: middle;
+  font-family: var(--rg-font);
+  font-size: 10.5px;
+  font-weight: 600;
+  fill: #34414e;
+}
+
+.rg-halo {
+  fill: none;
+  stroke: var(--rg-select);
+  stroke-opacity: 0.5;
+}
+.rg-ring {
+  fill: none;
+  stroke: var(--rg-accent);
+  stroke-opacity: 0.85;
+}
+.rg-halo-anim,
+.rg-ring-anim {
+  animation: rg-halo-in 380ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+@keyframes rg-halo-in {
+  from {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.rg-zoom-chip {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: #8d969f;
+  color: #fff;
+  font: 600 11px/1 ui-monospace, "SF Mono", Menlo, monospace;
+  pointer-events: none;
+}
+
+/* Level of detail: effective scale (zoom x nesting scale) decides per depth. */
+.rg-hide-sub-d0 .rg-d0 .rg-l2,
+.rg-hide-sub-d1 .rg-d1 .rg-l2,
+.rg-hide-sub-d2 .rg-d2 .rg-l2,
+.rg-hide-sub-d3 .rg-d3 .rg-l2,
+.rg-hide-sub-d4 .rg-d4 .rg-l2,
+.rg-hide-sub-d5 .rg-d5 .rg-l2,
+.rg-hide-label-d0 .rg-d0,
+.rg-hide-label-d1 .rg-d1,
+.rg-hide-label-d2 .rg-d2,
+.rg-hide-label-d3 .rg-d3,
+.rg-hide-label-d4 .rg-d4,
+.rg-hide-label-d5 .rg-d5 {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rg-flow,
+  .rg-halo-anim,
+  .rg-ring-anim {
+    animation: none;
+  }
+  .rg-item,
+  .rg-link-path {
+    transition: none;
+  }
+}
+
+/* ---------- demo ---------- */
+
+:root {
+  --ink: #1c252e;
+  --muted: #66727f;
+  --line: #e3e8ee;
+  --panel: #ffffff;
+  --chip: #f2f5f8;
+  --blue: #2f6fdb;
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+.app {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  position: relative;
+  height: 100%;
+}
+
+.stage {
+  position: relative;
+  min-width: 0;
+}
+.stage .rg-chart {
+  position: absolute;
+  inset: 0;
+}
+
+.tabs {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  box-shadow: 0 2px 10px rgba(20, 30, 45, 0.06);
+}
+.tabs button {
+  border: 0;
+  background: transparent;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--muted);
+  cursor: pointer;
+}
+.tabs button[aria-selected="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.hint {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  z-index: 2;
+  font-size: 11.5px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.85);
+  padding: 5px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+
+.panel {
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+  overflow-y: auto;
+  font-size: 12.5px;
+}
+.panel h1 {
+  font-size: 14px;
+  margin: 0;
+  padding: 14px 16px 4px;
+  letter-spacing: -0.01em;
+}
+.panel .sub {
+  padding: 0 16px 10px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.section {
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--line);
+}
+.section h2 {
+  margin: 0 0 9px;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 7px 0;
+}
+.row > span {
+  color: #3c4955;
+}
+.btns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.btn {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 7px;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--ink);
+  cursor: pointer;
+}
+.btn:hover {
+  background: var(--chip);
+}
+.btn[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.seg {
+  display: inline-flex;
+  background: var(--chip);
+  border-radius: 7px;
+  padding: 2px;
+}
+.seg button {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 11.5px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.seg button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(20, 30, 45, 0.12);
+  font-weight: 600;
+}
+select,
+input[type="range"] {
+  font: inherit;
+  font-size: 12px;
+}
+input[type="range"] {
+  width: 120px;
+  accent-color: var(--ink);
+}
+select {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 6px;
+  background: #fff;
+}
+.swatches {
+  display: flex;
+  gap: 6px;
+}
+.swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px var(--line);
+  cursor: pointer;
+  padding: 0;
+}
+.swatch[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.path-status {
+  margin-top: 6px;
+  padding: 7px 9px;
+  background: var(--chip);
+  border-radius: 7px;
+  color: #3c4955;
+  line-height: 1.5;
+  font-size: 11.5px;
+}
+.path-status b {
+  color: var(--ink);
+}
+.kv {
+  display: grid;
+  grid-template-columns: 78px 1fr;
+  gap: 4px 8px;
+  font-size: 12px;
+}
+.kv dt {
+  color: var(--muted);
+}
+.kv dd {
+  margin: 0;
+  word-break: break-all;
+  font-variant-numeric: tabular-nums;
+}
+.empty {
+  color: var(--muted);
+}
+pre.code {
+  margin: 8px 0 0;
+  padding: 10px;
+  background: #0f1720;
+  color: #d6e2f0;
+  border-radius: 8px;
+  font: 11px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+  overflow-x: auto;
+  white-space: pre;
+}
+details summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 12px;
+}

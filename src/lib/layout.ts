@@ -65,6 +65,8 @@ interface Sized {
   /** Spacing radius: circle plus half the label that hangs below it. */
   f: number;
   deg: number;
+  /** Previous angle around the parent centre, when known; keeps rings from reshuffling. */
+  pa?: number;
 }
 
 interface Measured {
@@ -87,6 +89,27 @@ function ringAngles(items: Sized[], gap: number): number[] {
   return out;
 }
 
+/**
+ * Places a ring of items, ordered and rotated to match their previous angles when known,
+ * so reopening or resizing a combo rotates its ring instead of shuffling it.
+ */
+function placeRing(ring: Sized[], R: number, gap: number, out: Map<Id, Point>) {
+  const order = [...ring].sort((a, b) => (a.pa ?? Infinity) - (b.pa ?? Infinity));
+  const angles = ringAngles(order, gap);
+  let sx = 0;
+  let sy = 0;
+  order.forEach((it, i) => {
+    if (it.pa === undefined) return;
+    sx += Math.cos(it.pa - angles[i]!);
+    sy += Math.sin(it.pa - angles[i]!);
+  });
+  const rot = sx || sy ? Math.atan2(sy, sx) : 0;
+  order.forEach((it, i) => {
+    const a = angles[i]! + rot;
+    out.set(it.id, { x: R * Math.cos(a), y: R * Math.sin(a) });
+  });
+}
+
 export function arrangeConcentric(items: Sized[], gap: number): Map<Id, Point> {
   const out = new Map<Id, Point>();
   if (!items.length) return out;
@@ -106,8 +129,7 @@ export function arrangeConcentric(items: Sized[], gap: number): Map<Id, Point> {
       used += w;
       ring.push(rest.shift()!);
     }
-    const angles = ringAngles(ring, gap);
-    ring.forEach((it, i) => out.set(it.id, { x: R * Math.cos(angles[i]!), y: R * Math.sin(angles[i]!) }));
+    placeRing(ring, R, gap, out);
     inner = R + fmax;
   }
   return out;
@@ -120,8 +142,7 @@ export function arrangeCircle(items: Sized[], gap: number): Map<Id, Point> {
   const fmax = Math.max(...items.map((i) => i.f));
   const circumference = items.reduce((a, it) => a + 2 * it.f + gap, 0);
   const R = Math.max(circumference / TAU, (fmax + gap / 2) / Math.sin(Math.PI / items.length));
-  const angles = ringAngles(items, gap);
-  items.forEach((it, i) => out.set(it.id, { x: R * Math.cos(angles[i]!), y: R * Math.sin(angles[i]!) }));
+  placeRing(items, R, gap, out);
   return out;
 }
 
@@ -307,12 +328,13 @@ export function computeLayout(input: LayoutInput): Map<Id, Box> {
   const { visibleSet } = model.visibility;
   const measured = new Map<Id, Measured>();
 
-  const sizedOf = (id: Id, m: Measured, s: number): Sized => ({
-    id,
-    r: m.r,
-    f: m.r + cfg.labelHeight * s * 0.5,
-    deg: model.degree.get(id) ?? 0,
-  });
+  const sizedOf = (id: Id, m: Measured, s: number, parent?: Id): Sized => {
+    const sized: Sized = { id, r: m.r, f: m.r + cfg.labelHeight * s * 0.5, deg: model.degree.get(id) ?? 0 };
+    const pp = parent !== undefined ? input.prev?.get(parent) : undefined;
+    const pk = input.prev?.get(id);
+    if (pp && pk && Math.hypot(pk.x - pp.x, pk.y - pp.y) > 1) sized.pa = Math.atan2(pk.y - pp.y, pk.x - pp.x);
+    return sized;
+  };
 
   const measure = (id: Id, depth: number): Measured => {
     const item = store.items.get(id)!;
@@ -325,7 +347,7 @@ export function computeLayout(input: LayoutInput): Map<Id, Box> {
     } else {
       const kids = (store.childrenOf.get(id) ?? []).filter((c) => visibleSet.has(c));
       const childScale = Math.pow(cfg.childScale, depth + 1);
-      const sized = kids.map((k) => sizedOf(k, measure(k, depth + 1), childScale));
+      const sized = kids.map((k) => sizedOf(k, measure(k, depth + 1), childScale, id));
       const arrange = (item.props as ComboProps).arrange ?? "concentric";
       const local = arrangers[arrange](sized, cfg.gap * childScale);
       if (arrange !== "concentric") recentre(local, sized);

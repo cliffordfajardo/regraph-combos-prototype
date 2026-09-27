@@ -102,6 +102,36 @@ export interface Store {
 
 const noop = () => {};
 
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  if (v === null || typeof v !== "object") return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
+
+function isElementLike(v: unknown): v is { type: unknown; key: unknown; props: Record<string, unknown> } {
+  return v !== null && typeof v === "object" && "$$typeof" in v && "props" in v;
+}
+
+/**
+ * Bounded structural equality. Callers re-render with fresh `icon`, `glyphs` and `style`
+ * objects every time; treating those as unchanged keeps unrelated renders from rippling
+ * into the chart.
+ */
+export function similar(a: unknown, b: unknown, depth = 3): boolean {
+  if (Object.is(a, b)) return true;
+  if (depth <= 0) return false;
+  if (Array.isArray(a) && Array.isArray(b))
+    return a.length === b.length && a.every((v, i) => similar(v, b[i], depth - 1));
+  if (isElementLike(a) && isElementLike(b))
+    return a.type === b.type && a.key === b.key && similar(a.props, b.props, depth - 1);
+  if (isPlainObject(a) && isPlainObject(b)) {
+    const ka = Object.keys(a);
+    if (ka.length !== Object.keys(b).length) return false;
+    return ka.every((k) => k in b && similar(a[k], b[k], depth - 1));
+  }
+  return false;
+}
+
 function structuralKeyOfItem(item: Item): string {
   const p = item.props;
   if (item.kind === "node") return `n|${item.parentId}|${p.size ?? ""}`;
@@ -170,10 +200,16 @@ export class ChartStore implements Store {
     const prev = this.items.get(item.id);
     if (prev && prev.parentId !== item.parentId) this.detach(item.id, prev.parentId);
     this.attach(item.id, item.parentId);
-    this.items.set(item.id, item);
     const structural =
       !prev || prev.kind !== item.kind || structuralKeyOfItem(prev) !== structuralKeyOfItem(item);
-    if (structural || prev.props !== item.props) this.emit(structural);
+    if (!structural && similar(prev.props, item.props)) {
+      // Keep the old props object so memoized views see no change.
+      item.props = prev.props;
+      this.items.set(item.id, item);
+      return;
+    }
+    this.items.set(item.id, item);
+    this.emit(structural);
   }
 
   removeItem(id: Id) {
@@ -186,9 +222,10 @@ export class ChartStore implements Store {
 
   upsertLink(props: LinkProps) {
     const prev = this.links.get(props.id);
-    this.links.set(props.id, { kind: "link", id: props.id, from: props.from, to: props.to, props });
     const structural = !prev || prev.from !== props.from || prev.to !== props.to;
-    if (structural || prev.props !== props) this.emit(structural);
+    if (!structural && similar(prev.props, props)) return;
+    this.links.set(props.id, { kind: "link", id: props.id, from: props.from, to: props.to, props });
+    this.emit(structural);
   }
 
   removeLink(id: Id) {

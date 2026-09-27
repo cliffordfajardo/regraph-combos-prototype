@@ -89,6 +89,16 @@ describe("arrangements", () => {
     for (const r of radii) expect(r).toBeCloseTo(radii[0]!);
   });
 
+  test("rings keep the previous angular order of their members", () => {
+    const list = items(5).map((it, i) => ({ ...it, pa: Math.PI - i * 1.2 }));
+    const placed = arrangeCircle(list, 10);
+    const angle = (id: string) => Math.atan2(placed.get(id)!.y, placed.get(id)!.x);
+    const diff = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+    const seq = list.map((it) => angle(it.id));
+    for (let i = 1; i < seq.length; i++) expect(diff(seq[i]!, seq[i - 1]!)).toBeLessThan(0);
+    expect(Math.abs(diff(angle("i0"), Math.PI))).toBeLessThan(0.2);
+  });
+
   test("grid lays items out in rows of ceil(sqrt(n))", () => {
     const ys = new Set([...arrangeGrid(items(5), 10).values()].map((p) => Math.round(p.y)));
     expect(ys.size).toBe(2);
