@@ -56,6 +56,8 @@ export interface LayoutInput {
   anchors?: ReadonlySet<Id>;
   /** User-dragged positions: absolute for top-level items, parent-relative for nested ones. */
   pins?: ReadonlyMap<Id, Point>;
+  /** Starting alpha for a seeded force run; raise it for sweeping changes. */
+  energy?: number;
   config?: Partial<LayoutConfig>;
 }
 
@@ -114,6 +116,10 @@ export function arrangeConcentric(items: Sized[], gap: number): Map<Id, Point> {
   const out = new Map<Id, Point>();
   if (!items.length) return out;
   const sorted = [...items].sort((a, b) => b.r - a.r || b.deg - a.deg);
+  // A centre slot only pays off when one item dominates or there are enough items to
+  // fill rings; a few peers read better (and pack tighter) as a single ring.
+  const dominant = sorted.length > 1 && sorted[0]!.r > sorted[1]!.r * 1.25;
+  if (!dominant && sorted.length > 1 && sorted.length <= 6) return arrangeCircle(sorted, gap);
   const [first, ...rest] = sorted;
   out.set(first!.id, { x: 0, y: 0 });
   let inner = first!.f;
@@ -302,7 +308,7 @@ function forceArrange(
     .stop();
 
   // Seeded runs start cool so already-placed items only move as much as they must.
-  sim.alpha(seeded ? 0.3 : 1);
+  sim.alpha(seeded ? input.energy ?? 0.3 : 1);
   for (let i = 0; i < 300 && sim.alpha() >= sim.alphaMin(); i++) sim.tick();
 
   const out = new Map<Id, Point>();

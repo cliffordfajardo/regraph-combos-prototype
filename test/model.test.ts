@@ -69,6 +69,15 @@ describe("aggregateLinks", () => {
     expect(byId.get("l-hub-a1")?.kind).toBe("link");
   });
 
+  test("summaries follow their links' direction and flag mixed directions", () => {
+    const store = networkStore();
+    const [s] = aggregateLinks(store, resolveVisible(store).rep);
+    expect(s!.kind === "summary" && [s!.from, s!.to, s!.bidirectional]).toEqual(["hub", "city", false]);
+    store.upsertLink({ id: "back", from: "b2", to: "hub" });
+    const [t] = aggregateLinks(store, resolveVisible(store).rep);
+    expect(t!.kind === "summary" && t!.bidirectional).toBe(true);
+  });
+
   test("summary ids do not depend on link direction", () => {
     expect(summaryLinkId("x", "y")).toBe(summaryLinkId("y", "x"));
   });

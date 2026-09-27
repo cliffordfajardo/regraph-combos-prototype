@@ -51,6 +51,7 @@ export interface SummaryLinkInfo {
   to: Id;
   links: LinkProps[];
   count: number;
+  bidirectional: boolean;
 }
 
 export interface FitOptions {
@@ -130,7 +131,7 @@ function defaultSummaryStyle(s: SummaryLinkInfo, base: LinkStyle | undefined): L
   return {
     width: w * (1 + Math.log(s.count) * 0.9),
     label: s.count > 1 ? String(s.count) : undefined,
-    arrow: "none",
+    arrow: base?.arrow && base.arrow !== "none" && s.bidirectional ? "both" : base?.arrow,
   };
 }
 
@@ -216,11 +217,15 @@ export function Chart(props: ChartProps) {
     const opened = [...openNow].filter((id) => !prevOpen.has(id));
     const closed = [...prevOpen].filter((id) => !openNow.has(id) && store.items.has(id));
 
-    const anchors = new Set<Id>();
+    const changedTops = new Set<Id>();
     for (const id of [...opened, ...closed]) {
       const chain = ancestorsOf(store, id);
-      anchors.add(chain.length ? chain[chain.length - 1]! : id);
+      changedTops.add(chain.length ? chain[chain.length - 1]! : id);
     }
+    // Hold a single toggled combo still so its neighbours make room around it; when
+    // many change at once (open all), everything must be free to move.
+    const anchors = changedTops.size === 1 ? changedTops : new Set<Id>();
+    const energy = changedTops.size > 1 ? 0.8 : undefined;
     const prev = new Map<Id, Point>();
     for (const id of model.visibility.visible) {
       const g = animator.targetOf(id);
@@ -230,7 +235,7 @@ export function Chart(props: ChartProps) {
     for (const [id, pin] of pinsRef.current) {
       if (store.items.get(id)?.parentId === pin.parent) pins.set(id, pin);
     }
-    const boxes = computeLayout({ store, model, arrange, prev, anchors, pins, config: layoutConfig });
+    const boxes = computeLayout({ store, model, arrange, prev, anchors, pins, energy, config: layoutConfig });
     return { boxes, opened, closed, openNow };
   }, [model, arrange, layoutConfig, store, animator]);
 
@@ -299,9 +304,11 @@ export function Chart(props: ChartProps) {
       }
       return { ...to, r: to.r * 0.4, s: to.s * 0.4, o: 0 };
     };
+    let entered = false;
     for (const id of vis.visible) {
       const box = boxes.get(id);
       if (!box) continue;
+      if (!displayedRef.current.has(id)) entered = true;
       const it = store.items.get(id);
       const to: Geo = { x: box.x, y: box.y, r: box.r, s: box.s, o: 1, m: it?.kind === "combo" && it.open ? 1 : 0 };
       const cur = animator.current.get(id);
@@ -346,6 +353,9 @@ export function Chart(props: ChartProps) {
       const parent = closed.length === 1 ? store.items.get(closed[0]!)?.parentId ?? null : null;
       const target = parent && boxes.has(parent) ? [boxes.get(parent)!] : [...boxes.values()];
       camera = cameraFor(target, Math.min(size.w, size.h) * 0.12, parent ? 6 : 1.25);
+    } else if (entered || nextExit.size) {
+      // Items came or went for reasons other than a toggle (e.g. regrouping): reframe.
+      camera = cameraFor(boxes.values(), 48, animator.targetCamera().k);
     }
 
     const exitIds = [...nextExit.keys()];
@@ -707,7 +717,14 @@ export function Chart(props: ChartProps) {
     const offset = n > 1 ? (i - (n - 1) / 2) * 0.18 * flip : 0;
     let resolved: ResolvedLinkStyle;
     if (l.kind === "summary") {
-      const info: SummaryLinkInfo = { id: l.id, from: l.from, to: l.to, links: l.links.map((x) => x.props), count: l.count };
+      const info: SummaryLinkInfo = {
+        id: l.id,
+        from: l.from,
+        to: l.to,
+        links: l.links.map((x) => x.props),
+        count: l.count,
+        bidirectional: l.bidirectional,
+      };
       resolved = resolveStyle(linkDefaults, defaultSummaryStyle(info, linkDefaults), summaryLink?.(info));
     } else {
       resolved = resolveStyle(linkDefaults, l.link.props.style, l.link.props.label ? { label: l.link.props.label } : undefined);

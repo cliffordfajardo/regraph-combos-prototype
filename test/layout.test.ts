@@ -79,6 +79,12 @@ describe("arrangements", () => {
     expect(arrangeConcentric(list, 10).get("big")).toEqual({ x: 0, y: 0 });
   });
 
+  test("concentric arranges a few equal peers as one ring", () => {
+    const radii = [...arrangeConcentric(items(4), 10).values()].map((p) => Math.hypot(p.x, p.y));
+    for (const r of radii) expect(r).toBeCloseTo(radii[0]!);
+    expect(radii[0]).toBeGreaterThan(0);
+  });
+
   test("lens puts the most connected item at the centre", () => {
     const p = arrangeLens(items(7, (i) => (i === 4 ? 9 : 1)), 10).get("i4")!;
     expect(Math.hypot(p.x, p.y)).toBeCloseTo(0);
@@ -139,6 +145,24 @@ describe("top-level force layout", () => {
     expect(after.get("c")!.y).toBeCloseTo(before.get("c")!.y);
     const moved = ["n3", "n4", "n5"].map((id) => dist(before.get(id)!, after.get(id)!));
     for (const m of moved) expect(m).toBeLessThan(60);
+  });
+
+  test("opening every combo at once still leaves no top-level overlap", () => {
+    const specs: Parameters<typeof makeStore>[0] = [];
+    for (let c = 0; c < 5; c++) {
+      specs.push({ combo: `c${c}` });
+      for (let n = 0; n < 6; n++) specs.push({ node: `c${c}n${n}`, parent: `c${c}` });
+      if (c) specs.push({ link: `l${c}`, from: `c${c}n0`, to: `c${c - 1}n1` });
+    }
+    const store = makeStore(specs);
+    const before = layout(store);
+    const prev = new Map([...before].map(([id, b]) => [id, { x: b.x, y: b.y }]));
+    for (let c = 0; c < 5; c++) store.upsertCombo({ id: `c${c}` }, null, true);
+    const after = layout(store, { prev, energy: 0.8 });
+    const tops = [...Array(5)].map((_, c) => after.get(`c${c}`)!);
+    for (let i = 0; i < tops.length; i++)
+      for (let j = i + 1; j < tops.length; j++)
+        expect(dist(tops[i]!, tops[j]!)).toBeGreaterThanOrEqual(tops[i]!.r + tops[j]!.r);
   });
 
   test("pinned top-level items stay exactly where they were dropped", () => {

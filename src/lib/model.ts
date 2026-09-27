@@ -320,6 +320,8 @@ export interface SummaryVisibleLink {
   to: Id;
   links: LinkItem[];
   count: number;
+  /** True when the carried links run in both directions between the two ends. */
+  bidirectional: boolean;
 }
 
 export type VisibleLink = NormalVisibleLink | SummaryVisibleLink;
@@ -353,13 +355,18 @@ export function aggregateLinks(store: Store, rep: Map<Id, Id>): VisibleLink[] {
     if (only && rep.get(only.from) === only.from && rep.get(only.to) === only.to) {
       out.push({ kind: "link", id: only.id, from: only.from, to: only.to, link: only });
     } else {
+      // Orient the summary like its first link so directed styles (arrows) stay meaningful.
+      const first = g.links[0]!;
+      const from = rep.get(first.from)!;
+      const to = rep.get(first.to)!;
       out.push({
         kind: "summary",
         id: summaryLinkId(g.a, g.b),
-        from: g.a,
-        to: g.b,
+        from,
+        to,
         links: g.links,
         count: g.links.length,
+        bidirectional: g.links.some((l) => rep.get(l.from) !== from),
       });
     }
   }
