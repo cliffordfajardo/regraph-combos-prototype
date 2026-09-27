@@ -185,14 +185,20 @@ export function arrangeLens(items: Sized[], gap: number): Map<Id, Point> {
   const out = new Map<Id, Point>();
   if (!items.length) return out;
   const sorted = [...items].sort((a, b) => b.deg - a.deg || b.r - a.r);
-  const cell = 2 * Math.max(...items.map((i) => i.f)) + gap;
-  const c = cell * 0.62;
   const golden = Math.PI * (3 - Math.sqrt(5));
-  sorted.forEach((it, i) => {
-    const rad = c * Math.sqrt(i);
+  const unit = sorted.map((_, i) => {
+    const rad = Math.sqrt(i);
     const a = i * golden - Math.PI / 2;
-    out.set(it.id, { x: rad * Math.cos(a), y: rad * Math.sin(a) });
+    return { x: rad * Math.cos(a), y: rad * Math.sin(a) };
   });
+  // Scale the unit spiral so its closest pair is exactly one cell apart.
+  let minD = Infinity;
+  for (let i = 0; i < unit.length; i++)
+    for (let j = i + 1; j < unit.length; j++)
+      minD = Math.min(minD, Math.hypot(unit[i]!.x - unit[j]!.x, unit[i]!.y - unit[j]!.y));
+  const cell = 2 * Math.max(...items.map((i) => i.f)) + gap;
+  const c = Number.isFinite(minD) ? cell / minD : 0;
+  sorted.forEach((it, i) => out.set(it.id, { x: unit[i]!.x * c, y: unit[i]!.y * c }));
   return out;
 }
 

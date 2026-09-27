@@ -354,9 +354,12 @@ export function Chart(props: ChartProps) {
       if (outermost.length === 1) {
         const id = outermost[0]!;
         const box = boxes.get(id)!;
-        // Nested combos keep some of their surroundings in view, as in ReGraph.
-        const context = (vis.depth.get(id) ?? 0) === 0 ? 1 : 1.9;
-        target = [{ ...box, r: box.r * context }];
+        const parentId = store.items.get(id)?.parentId ?? null;
+        const parent = parentId !== null ? boxes.get(parentId) : undefined;
+        // A nested combo is framed inside its parent while it stays a sizeable part of
+        // it, so the surroundings (and the parent's label) remain readable.
+        if (parent && parent.r < box.r * 3) target = [parent];
+        else target = [parent ? { ...box, r: box.r * 1.9 } : box];
       }
       camera = cameraFor(target, Math.min(size.w, size.h) * 0.08, 6);
     } else if (zoomOnOpen && closed.length) {

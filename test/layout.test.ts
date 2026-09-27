@@ -54,7 +54,7 @@ describe("sizing", () => {
     expect(boxes.get("a1")!.r).toBeCloseTo(cfg.nodeRadius * cfg.childScale ** 2);
   });
 
-  test("siblings inside an open combo do not overlap", () => {
+  test("siblings inside an open combo keep room for their labels", () => {
     const specs: Parameters<typeof makeStore>[0] = [{ combo: "c", open: true }];
     for (let i = 0; i < 9; i++) specs.push({ node: `n${i}`, parent: "c" });
     for (const arrange of ["concentric", "grid", "lens", "circle"] as const) {
@@ -64,7 +64,9 @@ describe("sizing", () => {
       const kids = [...Array(9)].map((_, i) => boxes.get(`n${i}`)!);
       for (let i = 0; i < kids.length; i++)
         for (let j = i + 1; j < kids.length; j++)
-          expect(dist(kids[i]!, kids[j]!)).toBeGreaterThanOrEqual(kids[i]!.r + kids[j]!.r);
+          expect(dist(kids[i]!, kids[j]!)).toBeGreaterThanOrEqual(
+            kids[i]!.r + kids[j]!.r + cfg.gap * kids[i]!.s - 1e-6,
+          );
     }
   });
 });
