@@ -445,8 +445,6 @@ export function Chart(props: ChartProps) {
     getModel: () => model,
   }));
 
-  // --- interaction ------------------------------------------------------------
-
   useEffect(() => {
     const svg = svgRef.current!;
     const onWheel = (e: WheelEvent) => {
@@ -566,8 +564,6 @@ export function Chart(props: ChartProps) {
     onItemDoubleClick?.({ id: hit.id, kind: hit.kind, shiftKey: e.shiftKey });
   };
 
-  // --- emphasis (focus + highlight) -------------------------------------------
-
   const linkIndex = useMemo(() => {
     const m = new Map<Id, VisibleLink>();
     for (const l of model.links) m.set(l.id, l);
@@ -651,8 +647,6 @@ export function Chart(props: ChartProps) {
     }
     return { dimItems: () => false, dimLinks: () => false, hlItems: new Set<Id>(), hlLinks: new Set<Id>() };
   }, [model, highlightKey, focus, selection, store, linkIndex]);
-
-  // --- render -------------------------------------------------------------------
 
   const { boxes } = layoutResult;
   const displayed: { id: Id; snap: Snapshot; exiting: boolean }[] = [];
