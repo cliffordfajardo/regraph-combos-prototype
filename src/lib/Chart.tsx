@@ -615,30 +615,35 @@ export function Chart(props: ChartProps) {
     }
 
     if (focus === "neighbours" && selection.length) {
-      const sel = new Set<Id>();
+      const selItems = new Set<Id>();
+      const selLinks = new Set<Id>();
+      const active = new Set<Id>();
       for (const id of selection) {
         const r = repOf(id);
         if (r) {
-          sel.add(r);
+          selItems.add(r);
           const it = store.items.get(r);
           if (it?.kind === "combo" && it.open)
-            for (const d of descendantsOf(store, r)) if (vis.visibleSet.has(d)) sel.add(d);
+            for (const d of descendantsOf(store, r)) if (vis.visibleSet.has(d)) selItems.add(d);
         }
-        const owner = model.linkOwner.get(id);
-        const l = owner ? model.links.find((x) => x.id === owner) : undefined;
+        const l = linkIndex.get(model.linkOwner.get(id) ?? "");
         if (l) {
-          sel.add(l.from);
-          sel.add(l.to);
+          // A selected link focuses on itself and its two ends, not their neighbourhoods.
+          selLinks.add(l.id);
+          active.add(l.from);
+          active.add(l.to);
         }
       }
-      const active = new Set(sel);
-      for (const id of sel) for (const n of model.adjacency.get(id) ?? []) active.add(n);
+      for (const id of selItems) {
+        active.add(id);
+        for (const n of model.adjacency.get(id) ?? []) active.add(n);
+      }
       const keep = withAncestors(active);
       return {
         dimItems: (id: Id) => !keep.has(id),
         dimLinks: (id: Id) => {
           const l = linkIndex.get(id);
-          return !l || !(sel.has(l.from) || sel.has(l.to));
+          return !l || !(selLinks.has(id) || selItems.has(l.from) || selItems.has(l.to));
         },
         hlItems: new Set<Id>(),
         hlLinks: new Set<Id>(),
@@ -724,6 +729,11 @@ export function Chart(props: ChartProps) {
       overlayLayer.push(<Halo key={`hl:${id}`} id={id} animator={animator} variant="path" kind={it.kind} />);
   }
 
+  const selectedLinks = new Set<Id>();
+  for (const id of selection) {
+    const owner = model.linkOwner.get(id);
+    if (owner) selectedLinks.add(owner);
+  }
   const allLinks: { l: VisibleLink; exiting: boolean }[] = model.links.map((l) => ({ l, exiting: false }));
   const visibleLinkIds = new Set(model.links.map((l) => l.id));
   for (const [id, l] of exitingLinks) if (!visibleLinkIds.has(id)) allLinks.push({ l, exiting: true });
@@ -772,6 +782,7 @@ export function Chart(props: ChartProps) {
         animator={animator}
         dim={!isExiting && emphasis.dimLinks(l.id)}
         highlighted={emphasis.hlLinks.has(l.id)}
+        selected={selectedLinks.has(l.id)}
         exiting={isExiting}
         summary={l.kind === "summary"}
       />

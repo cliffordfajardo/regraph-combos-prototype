@@ -214,6 +214,7 @@ export interface LinkViewProps {
   animator: Animator;
   dim: boolean;
   highlighted: boolean;
+  selected: boolean;
   exiting: boolean;
   summary: boolean;
 }
@@ -230,8 +231,8 @@ export const LinkView = memo(
     const label = useRef<SVGGElement>(null);
 
     const { style, scale } = p;
-    const color = p.highlighted ? "var(--rg-accent)" : style.color;
-    const width = (style.width + (p.highlighted ? 1.5 : 0)) * scale;
+    const color = p.highlighted ? "var(--rg-accent)" : p.selected ? "var(--rg-select)" : style.color;
+    const width = (style.width + (p.highlighted || p.selected ? 1.5 : 0)) * scale;
     const dashes = dashArrayOf(style.dash, style.width)?.map((d) => d * scale) ?? null;
     const period = dashes ? dashes.reduce((a, b) => a + b, 0) * (dashes.length % 2 ? 2 : 1) : 0;
     const flow = style.flow;
